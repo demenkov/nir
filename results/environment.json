@@ -1,0 +1,31 @@
+{
+  "date": "2026-12-12 14:22",
+  "os": "macOS-26.7.3-x86_64-i386-64bit",
+  "cpu": "Intel(R) Core(TM) i9-9880H CPU @ 2.30GHz",
+  "cpu_threads": 16,
+  "ram_gb": 16.0,
+  "python": "3.9.6",
+  "duckdb": "1.4.5",
+  "numpy": "2.0.2",
+  "pandas": "2.3.3",
+  "seeds": [
+    101,
+    202,
+    303,
+    404,
+    505
+  ],
+  "workload": {
+    "rate_per_s": 100.0,
+    "duration_s": 7200.0,
+    "n_domains": 20,
+    "delay_median_s": 0.05,
+    "delay_sigma": 1.0,
+    "long_tx_share": 0.002,
+    "long_tx_max_s": 60.0,
+    "update_share": 0.3,
+    "update_max_s": 240.0,
+    "seed": 1
+  },
+  "duration_s": 7200.0
+}
