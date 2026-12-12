@@ -107,6 +107,13 @@ def style(ax):
     ax.spines[["top", "right"]].set_visible(False)
 
 
+LINE = {  # совпадающие значения остаются различимыми: крупный закрашенный маркер под полым
+    "delete_insert":    dict(color="#c0504d", marker="o", ls="-",  ms=9, zorder=2),
+    "max_id":           dict(color="#e3a33b", marker="^", ls="-",  ms=8, zorder=3),
+    "proposed_replace": dict(color="#2e6aa8", marker="s", ls="--", ms=6, zorder=4, mfc="white", mew=1.6),
+}
+
+
 def fig_e1(s: pd.DataFrame):
     names = list(s["strategy"])
     x = np.arange(len(names))
@@ -120,9 +127,11 @@ def fig_e1(s: pd.DataFrame):
         ax.bar(x, s[f"{m}_mean"], yerr=s[f"{m}_ci95"], color=colors, capsize=4)
         ax.set_xticks(x, [LABELS[n] for n in names], fontsize=9)
         ax.set_title(title, fontsize=10)
-        for xi, v in zip(x, s[f"{m}_mean"]):
-            ax.annotate(f"{v:.0f}", (xi, v), ha="center", va="bottom", fontsize=8,
-                        xytext=(0, 2), textcoords="offset points")
+        tops = s[f"{m}_mean"] + s[f"{m}_ci95"].fillna(0)
+        for xi, v, top in zip(x, s[f"{m}_mean"], tops):
+            ax.annotate(f"{v:,.0f}".replace(",", " "), (xi, top), ha="center", va="bottom",
+                        fontsize=9, xytext=(0, 4), textcoords="offset points")
+        ax.set_ylim(0, max(tops.max(), 1) * 1.15)
         style(ax)
     fig.tight_layout()
     fig.savefig(os.path.join(FIG, "fig_e1_comparison.png"), dpi=200)
@@ -158,19 +167,19 @@ def fig_e2(s: pd.DataFrame, cycle_s: float, long_tx_max_s: float):
 
 def fig_e3(s: pd.DataFrame):
     fig, axes = plt.subplots(1, 2, figsize=(11, 4))
-    for name, color in [("delete_insert", "#c0504d"), ("max_id", "#e3a33b"),
-                        ("proposed_replace", "#4f81bd")]:
+    for name in ["delete_insert", "max_id", "proposed_replace"]:
         g = s[s["strategy"] == name]
         lab = LABELS[name].replace("\n", " ")
-        axes[0].errorbar(g["rate_per_s"], g["gap_ms_mean_mean"] if "gap_ms_mean_mean" in g
-                         else g["gap_ms_mean_mean"], yerr=g["gap_ms_mean_ci95"], marker="o",
-                         color=color, label=lab, capsize=3)
-        axes[1].errorbar(g["rate_per_s"], g["missing_mean"], yerr=g["missing_ci95"], marker="o",
-                         color=color, label=lab, capsize=3)
+        axes[0].errorbar(g["rate_per_s"], g["gap_ms_mean_mean"], yerr=g["gap_ms_mean_ci95"],
+                         label=lab, capsize=3, **LINE[name])
+        axes[1].errorbar(g["rate_per_s"], g["missing_mean"], yerr=g["missing_ci95"],
+                         label=lab, capsize=3, **LINE[name])
     axes[0].set_title("Окно недоступности, мс/цикл", fontsize=10)
     axes[1].set_title("Пропущено строк за прогон (1 ч)", fontsize=10)
     for ax in axes:
-        ax.set_xscale("log", base=2)
+        ax.set_xscale("log")
+        ax.set_xticks([25, 100, 400], ["25", "100", "400"])
+        ax.minorticks_off()
         ax.set_xlabel("Интенсивность вставок, транзакций/с")
         ax.legend(fontsize=8)
         style(ax)
@@ -185,19 +194,19 @@ def fig_e4(s: pd.DataFrame):
     d = s[s["strategy"] == "delete_insert"].sort_values("cycle_s")
     m = p["cycle_s"] / 60
     axes[0].errorbar(m, p["lat_mean_s_mean"] / 60, yerr=p["lat_mean_s_ci95"] / 60, marker="o",
-                     color="#4f81bd", label="средняя", capsize=3)
+                     color="#2e6aa8", label="средняя", capsize=3)
     axes[0].errorbar(m, p["lat_p95_s_mean"] / 60, yerr=p["lat_p95_s_ci95"] / 60, marker="s",
                      color="#2e6aa8", ls="--", label="95-й перцентиль", capsize=3)
-    axes[0].set_title("Задержка видимости изменений, мин", fontsize=10)
-    axes[1].errorbar(m, p["read_amp_mean"], yerr=p["read_amp_ci95"], marker="o", color="#4f81bd",
-                     label="предложенный", capsize=3)
-    axes[1].errorbar(d["cycle_s"] / 60, d["read_amp_mean"], yerr=d["read_amp_ci95"], marker="o",
-                     color="#c0504d", label="DELETE+INSERT", capsize=3)
-    axes[1].set_title("Коэффициент повторного чтения", fontsize=10)
-    axes[2].errorbar(m, p["proc_s_per_h_mean"], yerr=p["proc_s_per_h_ci95"], marker="o",
-                     color="#4f81bd", label="предложенный", capsize=3)
+    axes[0].set_title("Задержка видимости изменений, мин\n(одинакова для обоих методов)", fontsize=10)
+    axes[1].errorbar(d["cycle_s"] / 60, d["read_amp_mean"], yerr=d["read_amp_ci95"],
+                     label="DELETE+INSERT", capsize=3, **LINE["delete_insert"])
+    axes[1].errorbar(m, p["read_amp_mean"], yerr=p["read_amp_ci95"],
+                     label="предложенный", capsize=3, **LINE["proposed_replace"])
+    axes[1].set_title("Коэффициент повторного чтения\n(одинаков для обоих методов)", fontsize=10)
     axes[2].errorbar(d["cycle_s"] / 60, d["proc_s_per_h_mean"], yerr=d["proc_s_per_h_ci95"],
-                     marker="o", color="#c0504d", label="DELETE+INSERT", capsize=3)
+                     label="DELETE+INSERT", capsize=3, **LINE["delete_insert"])
+    axes[2].errorbar(m, p["proc_s_per_h_mean"], yerr=p["proc_s_per_h_ci95"],
+                     label="предложенный", capsize=3, **LINE["proposed_replace"])
     axes[2].set_title("Время обработки, с на 1 ч данных", fontsize=10)
     for ax in axes:
         ax.set_xlabel("Период цикла Δ, мин")
@@ -216,7 +225,16 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--quick", action="store_true", help="короткий прогон для проверки (~1 мин)")
     ap.add_argument("--series", default="e1,e2,e3,e4", help="какие серии запускать, через запятую")
+    ap.add_argument("--replot", action="store_true", help="перерисовать графики по results/*_summary.csv без прогонов")
     args = ap.parse_args()
+    if args.replot:
+        rd = lambda n: pd.read_csv(os.path.join(RES, f"{n}_summary.csv"))
+        os.makedirs(FIG, exist_ok=True)
+        fig_e1(rd("e1"))
+        fig_e2(rd("e2"), 300.0, WorkloadConfig().long_tx_max_s)
+        fig_e3(rd("e3"))
+        fig_e4(rd("e4"))
+        return
     todo = set(args.series.lower().split(","))
     os.makedirs(RES, exist_ok=True)
     os.makedirs(FIG, exist_ok=True)
