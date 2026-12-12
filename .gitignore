@@ -5,3 +5,7 @@ __pycache__/
 *.duckdb.wal
 *.log
 .DS_Store
+.env
+.env.*
+*.pem
+*.key
