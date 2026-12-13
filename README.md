@@ -35,6 +35,7 @@ python run_experiments.py --series e4   # только одна серия
 - `results/e3_*.csv` — влияние интенсивности вставок;
 - `results/e4_*.csv` — влияние периода цикла на задержку видимости и издержки;
 - `results/environment.json` — версии ПО, оборудование, параметры нагрузки;
+- `results/e5_*.csv`, `results/e5_environment.json` — контрольная серия E5 на Google BigQuery (условия E1, 3 запуска).
 - `figures/*.png` — графики.
 
 Поток данных воспроизводится побитово при тех же seed; значения времени зависят от оборудования.
@@ -58,3 +59,19 @@ tests/                    автотесты
 ## Лицензия
 
 MIT — см. файл [LICENSE](LICENSE).
+
+## Контрольная серия на BigQuery (E5)
+
+`run_bigquery.py` повторяет условия E1 с хранилищем Google BigQuery; источник и поток транзакций те же.
+Нужен собственный проект Google Cloud с включённой оплатой (в режиме sandbox DML недоступен) и
+Application Default Credentials. Учётные данные в коде и репозитории не хранятся.
+
+```bash
+pip install -r requirements-bigquery.txt
+gcloud auth application-default login
+python run_bigquery.py --project <PROJECT_ID> [--location EU]   # 12 прогонов, ~3,5 ч, ≈ 10 ГБ обработки
+```
+
+Между циклами выдерживается пауза 10 с (не входит в замер): BigQuery ограничивает частоту изменений
+одной таблицы. Таблицы прогонов удаляются после проверки.
+

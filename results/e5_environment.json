@@ -1,0 +1,18 @@
+{
+  "date_utc": "2026-12-13",
+  "location": "EU",
+  "python": "3.9.6",
+  "google-cloud-bigquery": "3.41.0",
+  "client_os": "Darwin 25.6.0",
+  "seeds": [
+    101,
+    202,
+    303
+  ],
+  "hours": 2.0,
+  "cycle_s": 300.0,
+  "window_s": 600.0,
+  "pause_s": 10.0,
+  "pricing": "on-demand",
+  "gb_billed_total": 10.457
+}

@@ -1,0 +1,3 @@
+# Дополнительно для контрольной серии на BigQuery (run_bigquery.py); для E1–E4 не нужно.
+-r requirements.txt
+google-cloud-bigquery[pandas]>=3.20
